@@ -1,20 +1,40 @@
 # Majokko Mari-chan no Kisekae Monogatari, English Translation
 
-*(Majokko Mari-chan no Kisekae Monogatari, roughly "Little Witch Mari's Dress-Up Story")*
+This is an English translation for *(Majokko Mari-chan no Kisekae Monogatari, roughly "Little Witch Mari's Dress-Up Story")*.
+
+This repository holds the translation's source: the build tools, the patch code and the English script
+(`src/text/script-en.json`). It does not contain the game, and no patch file is released: you build the English ROM from
+**your own copy**.
+
+The text is a **Persona-style localization** with honorifics: the setting remains Japan, names are kept in western order
+(Mari, Mimi, Tsujii-san, Ichijo-san), and -san, -kun, -chan, -sama, -senpai and -sensei stay. It is a localization, not a
+word-for-word translation: natural English, each character's own voice, keeping the meaning, jokes and tone of the
+Japanese. Puns and sayings are adapted, never just romanized.
+
+**Status: v1.0.** The whole script is translated and inserted, with a variable-width font in dialogue.
+The menus, name entry, shop and activity rows, item names and status screens are in English, as are the title logo
+and the drawing tool.
+
+# About the Game
 
 An English translation of *Majokko Mari-chan no Kisekae Monogatari*, the first game in what would spawn an unfortunately
 short-lived *Kisekae* ("dress-up") series from Victor Interactive Software (the company behind the *Bokujou Monogatari* games): 
 a dress-up and life sim released for the Game Boy Color in Japan in 1999.
 
-Mari is a cheerful 14-year-old witch from the Land of Magic with one problem: everyone says she has no fashion sense, and
-she can't even transform into a single cute outfit! So she spends a year in the human world learning style, with her cat Mimi
-to look after her (and keep her from using magic whenever she feels like it).
+Mari is a cheerful 14-year-old witch from the Land of Magic with one problem: everyone says she has no fashion sense,
+and she can't even transform into a single cute outfit! So she spends a year in the human world learning style, with her
+cat Mimi to look after her (and keep her from using magic whenever she feels like it).
 
 Outfits come from Mari's magic design notebook: all she has to do is come up with ideas. As her stats and her sense of
 each style level up, new designs pop into her head. You fill the notebook, make the clothes and dress her for the season
 and the occasion. In between, Mari can work part-time jobs, go out for meals, shop, take classes and make friends. It is a
 very light, gentle, healing-type life sim that ends when the year is up and it is time for her to go home to the Land of
 Magic.
+
+Credit where it's due: the idea behind Mari is lovely. It is cute and cozy, and harkens back to the *majokko* (witch
+girl) anime and manga of its time, with a young witch aged up to live in the human world. Fun premise aside, the game
+itself is fairly barebones, and the formula is much improved in the sequels. Still, it is a sweet place to see where the
+series began.
 
 ## Notes
 
@@ -28,21 +48,6 @@ Marvelous name.
 - *Shin Kisekae Monogatari* ("New Kisekae Story", GBA, 5 September 2003, Marvelous). A sequel to Mari-chan's game.
 - *Licca-chan no Oshare Nikki* ("Licca-chan's Fashion Diary", GBA, 26 March 2004, Marvelous Interactive, made with Takara).
   It is not called a *Kisekae* game, but it is a dress-up adventure from the same company built on much of the same formula.
-
-## This project
-
-This repository holds the translation's source: the build tools, the patch code and the English script
-(`src/text/script-en.json`). It does not contain the game, and no patch file is released: you build the English ROM from
-**your own copy**.
-
-The text is a **Persona-style localization** with honorifics: the setting remains Japan, names are kept in western order
-(Mari, Mimi, Tsujii-san, Ichijo-san), and -san, -kun, -chan, -sama, -senpai and -sensei stay. It is a localization, not a
-word-for-word translation: natural English, each character's own voice, keeping the meaning, jokes and tone of the
-Japanese. Puns and sayings are adapted, never just romanized.
-
-**Status: in progress.** The whole script is translated and inserted, with a variable-width font in dialogue.
-The menus, name entry, shop and activity rows, item names and status screens are in English, as are the title logo
-and the drawing tool.
 
 ## How to play
 
