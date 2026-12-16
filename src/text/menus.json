@@ -1,0 +1,79 @@
+{
+ "title": [
+  "New game",
+  "Continue",
+  "Drawing",
+  "File 1",
+  "File 2"
+ ],
+ "names": {
+  "player": "Your name?",
+  "cat": "Cat's name?",
+  "end": "END",
+  "default": "Mari",
+  "default_cat": "Mimi"
+ },
+ "save": [
+  "Save game data",
+  "Ⓐ Button: Save",
+  "Ⓑ Button: Cancel"
+ ],
+ "status": {
+  "money": "Money",
+  "designs": "Designs",
+  "clothes": "Clothes owned",
+  "levels": "View levels",
+  "book": "Design notebook",
+  "save": "Save game",
+  "week": "Wk"
+ },
+ "stats": [
+  "Style points",
+  "Stamina",
+  "Intelligence",
+  "Kindness",
+  "Refinement",
+  "Style sense",
+  "Humor"
+ ],
+ "levels": [
+  "Casual",
+  "Basic",
+  "Boyish",
+  "Sexy",
+  "Street",
+  "Romantic",
+  "Feminine",
+  "Elegant"
+ ],
+ "seasons": [
+  "Spring",
+  "Summer",
+  "Autumn",
+  "Winter"
+ ],
+ "days": [
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+  "Sun"
+ ],
+ "slot": {
+  "year": "Year",
+  "week": "Wk",
+  "name": "Name:",
+  "cat": "Cat:"
+ },
+ "days_long": [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday"
+ ]
+}
