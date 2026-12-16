@@ -1,0 +1,31 @@
+# Disc images, ROMs, savestates and build output
+*.bin
+*.cue
+*.iso
+*.img
+*.chd
+*.gbc
+*.gb
+*.sst
+*.sstate
+*.mss
+*.p2s
+*.lrst
+roms/
+build/
+__pycache__/
+.show-your-work/
+
+# Local only: dumps, emulator files
+reference/
+
+# English text is committed when there is any; the Japanese dump is not
+src/text/*
+!src/text/.gitkeep
+!src/text/script-en.json
+
+# Local test patches: nothing is released as a patch
+dist/
+*.xdelta
+*.ips
+.venv/
