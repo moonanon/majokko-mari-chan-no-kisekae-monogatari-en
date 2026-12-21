@@ -122,7 +122,7 @@ def bank0_code() -> tuple[bytes, dict[str, int]]:
     return code, labels
 
 
-CODE_ADDR = {h: 0x4100 + 0x200 * i for i, h in enumerate(HOOKS)}      # one slot per routine in CODE_BANK
+CODE_ADDR = {h: 0x4100 + 0x200 * i for i, h in enumerate(HOOKS + ('pick',))}      # one slot per routine in CODE_BANK
 assert max(CODE_ADDR.values()) + 0x200 <= DATA
 
 # Item list (bank 14): six names from c309, into the row buffer at c312 (15 bytes a row).
@@ -261,6 +261,57 @@ code:
     inc hl
     ld d,(hl)
     pop af
+    ld a,c
+    and 31
+    add a,$50
+    ld h,a
+    ld l,0
+    ld a,c
+    swap a
+    rrca
+    and 7
+    add a,230
+    ld b,11
+    call copy
+    ret
+vram:
+    db $a0,$90, $50,$91, $00,$92, $b0,$92, $60,$93, $10,$94, $c0,$94, $70,$95
+first:
+    db $0a,$15,$20,$2b,$36,$41,$4c,$57
+'''
+
+# "Which one should I pick?" (bank 74: about 36 scenes, the jobs and the contest among them, have her choose from a short
+# list): (DE) = outfit number from 1, CD85 = row, CD9F = the row's text cells. Codes 0a-61 are free on this screen.
+PICK = '''
+    ld a,(de)
+    dec a
+    ld c,a              ; C = name index
+    ld a,($cd85)
+    and 7
+    ld b,a              ; B = row
+    ld hl,first
+    add a,l
+    ld l,a
+    ld a,0
+    adc a,h
+    ld h,a
+    ld a,(hl)
+    ld hl,$cd9f
+    ld e,11
+code:
+    ld (hl+),a
+    inc a
+    dec e
+    jr nz,code
+    ld a,b
+    add a,a
+    ld e,a
+    ld d,0
+    ld hl,vram
+    add hl,de
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
     ld a,c
     and 31
     add a,$50
@@ -915,7 +966,7 @@ def build_far(menus: dict, widths: list[int]) -> dict[str, bytes]:
     _, labels = bank0_code()
     sym = {'copy': labels['copy']}
     out = {'items': assemble(ITEMS, CODE_ADDR['items'], sym), 'wear': assemble(WEAR, CODE_ADDR['wear'], sym),
-           'act': assemble(ACT, CODE_ADDR['act'], sym)}
+           'act': assemble(ACT, CODE_ADDR['act'], sym), 'pick': assemble(PICK, CODE_ADDR['pick'], sym)}
     seasons = menus['seasons']
     assert all(len(s) == 6 for s in seasons) and all(len(d) == 3 for d in menus['days'])
     slot = menus['slot']
@@ -1009,6 +1060,10 @@ def patch_routines(rom: bytearray, widths: list[int], menus: dict, labels_times:
     put(rom, at, body + bytes(end - at - len(body)), bytes((0xfa, 0x09, 0xc3, 0x0e, 0x0b)))
     # wearing: replace the 32-byte record copy
     put(rom, off(37, 0x4d89), call('wear') + bytes((0xc3, 0xc0, 0x4d)), bytes((0x0e, 0x00, 0x7e, 0x12, 0x23)))
+    # picking an outfit for a scene: replace the copies of the row's marks (now blank) and kana name
+    a = CODE_ADDR['pick']           # through the game's own far call: bank 0 has no room for another stub
+    pick = bytes((0x2e, a & 0xff, 0x26, a >> 8, 0x3e, CODE_BANK, 0xcd, 0xb6, 0x09))
+    put(rom, off(74, 0x5e00), pick + bytes((0xc3, 0x70, 0x5e)), bytes((0xd5, 0x1a, 0x3d, 0x6f, 0x5f, 0x26)))
     # activities: replace the two row copies
     put(rom, off(39, 0x4724), call('act') + bytes((0x18, 0x09)) + bytes(9),
         bytes((0xcd, 0x66, 0x1b, 0x3e, 0x10, 0x83, 0x5f, 0x3e, 0x00, 0x8a, 0x57, 0xcd, 0x66, 0x1b)))

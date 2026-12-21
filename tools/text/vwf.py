@@ -14,6 +14,7 @@ Free space used: bank 0 0x3dc5-0x3fff (font slots 0xf4-0xff are never drawn, the
 HOOK = 0x1f07          # start of the original glyph copy (E = glyph code)
 CODE = 0x3dc5
 WIDTHS = 0x3f00
+ROW_RESET = 0x1c8d     # `ld (ce07),a` in the engine's box-opening step
 FONT = 0x2e85
 CE03, CE04, CE05, CE06, CE08 = 0xce03, 0xce04, 0xce05, 0xce06, 0xce08
 
@@ -84,3 +85,8 @@ def patch(rom: bytearray, widths: list[int]) -> None:
     rom[WIDTHS:WIDTHS + 256] = bytes(widths)
     assert rom[HOOK:HOOK + 3] == bytes((0x7b, 0xe6, 0xf0)), 'unexpected code at the glyph hook'
     rom[HOOK:HOOK + 3] = bytes((0xc3, CODE & 0xff, CODE >> 8))   # jp CODE
+    # Opening a box resets everything but the row counter ce01: a prompt that is left without being closed ("Now, which
+    # one should / I pick?", one row in Japanese) made the next box end before its Yes / No row. The reset of ce07 (high
+    # byte of the cell index, always 0 with this patch) gives its place.
+    assert rom[ROW_RESET:ROW_RESET + 3] == bytes((0xea, 0x07, 0xce)), 'unexpected code at the box reset'
+    rom[ROW_RESET + 1] = 0x01
