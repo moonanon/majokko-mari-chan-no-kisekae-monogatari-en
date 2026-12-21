@@ -397,6 +397,38 @@ def patch_stat_suffix(rom: bytearray, orig: bytes, where: tuple[int, int], data:
             rom[site + 5] = 0xff
 
 
+# The same code builds its messages in 60 bytes of RAM (CE60): the saved style levels (CE9C), the list of raised stats or
+# levels (CEA4) and the loop counters (CEB4, CEB5) follow at once. Three English lines run over them: endless text, or
+# "Relaxed Ethnic 0 went up!" (stat number 255). So a page holds two stats, two levels or one design.
+MESSAGE_ROOM = 60
+MESSAGE_PAGES = (                             # file offset, original bytes, new bytes
+    (0xa06ad, 'a728083e03856f', 'cb27000000856f'),   # list entry of a stat page: page * 2 (was page 2 = entry 3)
+    (0xa0751, 'fe03', 'fe02'),                # stats on a page
+    (0xa0797, 'fe02', 'fe03'),                # stat pages
+    (0xa08bf, 'fe03', 'fe02'),                # levels on a page
+    (0xa09eb, 'fe03', 'fe01'),                # designs on a page: learned by a level
+    (0xa0ba3, 'fe03', 'fe01'),                # designs on a page: learned by a purchase
+)
+
+
+def patch_message_pages(rom: bytearray, orig: bytes, new: dict[str, bytes], strings: dict) -> None:
+    for at, old, now in MESSAGE_PAGES:
+        assert orig[at:at + len(old) // 2] == bytes.fromhex(old), f'unexpected code at {at:#x}'
+        rom[at:at + len(now) // 2] = bytes.fromhex(now)
+    if STAT_SUFFIX not in new:
+        return
+    stat, design = new[STAT_SUFFIX].split(b'\xfd', 1)
+
+    def text(loc):
+        return re.split(b'[\xfd\xff]', new[loc])[0] if loc in new else b''
+    stats = sorted((len(text(f'40:{a}')) for a in ('4cdd', '4ce4', '4cea', '4cef', '4cf4', '4cfa')), reverse=True)
+    levels = sorted((len(text(f'40:{a}')) for a in ('4d00', '4d11', '4d22', '4d34', '4d44', '4d55', '4d68', '4d79')), reverse=True)
+    names = [len(text(k)) for k, v in strings.items() if v['source'] in ('bank40-nested', 'bank40-flat')]
+    for what, size in (('stats', sum(stats[:2]) + 2 * (3 + len(stat) + 1)), ('levels', sum(levels[:2]) + 2),
+                       ('a design', max(names) + len(design) + 1)):
+        assert size <= MESSAGE_ROOM, f'message with {what}: {size} bytes, the buffer holds {MESSAGE_ROOM}'
+
+
 ENC: dict[str, int] = {}
 SYMBOLS = '✧💧ⒶⒷ♪★☆'  # the game's own icon glyphs, taken from the dump's charmap
 
@@ -487,6 +519,8 @@ def main() -> None:
             report.append((loc, 'japanese', why)); continue
         if loc not in refs:
             report.append((loc, 'japanese', 'no pointer to repoint')); continue
+        if s['source'] == 'bank40-nested' and s['text'].endswith('{FD}'):
+            data = data[:-1] + b'\xfd'       # FD = another design of this level follows; FF = the level's last
         new[loc] = data
     if STAT_SUFFIX in new:
         new[STAT_SUFFIX] = stat_suffix(en[STAT_SUFFIX + '#0'])
@@ -623,6 +657,7 @@ def main() -> None:
         report.append((loc, 'english', f'{len(data)} bytes at {b}:{at:04x}'))
     if STAT_SUFFIX in where:
         patch_stat_suffix(rom, orig, where[STAT_SUFFIX], new[STAT_SUFFIX])
+    patch_message_pages(rom, orig, new, strings)
     report = list({(r[0], r[1]): r for r in report}.values())
     placed = len(new)
     print(f'    {len(moved)} tables moved to free banks')
