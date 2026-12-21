@@ -11,7 +11,7 @@ The text is a **Persona-style localization** with honorifics: the setting remain
 word-for-word translation: natural English, each character's own voice, keeping the meaning, jokes and tone of the
 Japanese. Puns and sayings are adapted, never just romanized.
 
-**Status: v1.0.** The whole script is translated and inserted, with a variable-width font in dialogue.
+**Status: v1.1.** The whole script is translated and inserted, with a variable-width font in dialogue.
 The menus, name entry, shop and activity rows, item names and status screens are in English, as are the title logo
 and the drawing tool.
 
@@ -156,6 +156,8 @@ the town, so a savestate made before the patch still shows the old map; walk out
 
 ## Known issues
 
+- The v1.1 fixes to the delivery job's outfit list and the contest were checked by jumping to those screens, not yet in a
+  normal playthrough.
 - Map paths: the appointment-day paths were tested with a hand-made appointment, not yet on a real invitation day.
 - A few pictures keep their Japanese: the fish-kanji quiz (the kanji are the point; the dialogue explains them), a
   Chinese "你好" ("hello") plaque in a Chinese restaurant, and tiny signs on real landmarks. The movie poster is redrawn
