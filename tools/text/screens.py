@@ -614,12 +614,11 @@ cells:
     db $ed,$9b,$ed,$9b,$8a,$8b,$8c,$8d,$8e,$8f,$9b,$9b,$9b,$ed,$9b,$ed
 '''
 
-# The morning/evening banner's first line: "Sunday, Wk 1, Spring", built in the buffer at ced7.
+# The morning/evening banner's first line: "Sunday, Wk 1, Spring", built in the buffer at ced7. No leading blank:
+# "Wednesday, Wk 4, Summer" fills the 144 px row.
 BANNER = '''
     ld hl,$ced7
     ld (hl),$fd
-    inc hl
-    ld (hl),$9b
     inc hl
     ld a,($d40e)
     push hl
@@ -912,7 +911,7 @@ def vstrip(rom: bytes, widths: list[int], text: str) -> tuple[bytes, int]:
     return bytes(out), cells
 
 
-def build_far(menus: dict) -> dict[str, bytes]:
+def build_far(menus: dict, widths: list[int]) -> dict[str, bytes]:
     _, labels = bank0_code()
     sym = {'copy': labels['copy']}
     out = {'items': assemble(ITEMS, CODE_ADDR['items'], sym), 'wear': assemble(WEAR, CODE_ADDR['wear'], sym),
@@ -940,6 +939,11 @@ def build_far(menus: dict) -> dict[str, bytes]:
     out['status'] = assemble(STATUS, CODE_ADDR['status'], {**sym, 'DAYS': DATE_AT, 'WEEKS': DATE_AT + 7 * 32,
                                                            'SEASONS': DATE_AT + 7 * 32 + 13 * 48})
     assert all(len(d) <= 9 for d in long)
+    for d in long:
+        for season in seasons:
+            for week in range(1, 5):                # a season is 28 days
+                line = codes(f"{d}, {slot['week']} ") + bytes((week,)) + codes(', ' + season)
+                assert sum(widths[c] for c in line) <= 144, f'date line too wide: {d}, week {week}, {season}'
     out['banner'] = assemble(BANNER + season_data + 'week:\n' + db(codes(f", {slot['week']} ")) + 'days:\n'
                              + db(b''.join(codes(d) + bytes([0xff] * (10 - len(d))) for d in long)),
                              CODE_ADDR['banner'])
@@ -973,7 +977,7 @@ def patch_categories(rom: bytearray, widths: list[int], categories: list[str]) -
         put(rom, off(14, at), body + bytes(end - at - len(body)), bytes(first))
 
 
-def patch_routines(rom: bytearray, menus: dict, labels_times: list[str]) -> None:
+def patch_routines(rom: bytearray, widths: list[int], menus: dict, labels_times: list[str]) -> None:
     strips = bytearray()
     short = menus['days'][-1:] + menus['days'][:-1]                      # Sunday first
     for text in short:
@@ -988,7 +992,7 @@ def patch_routines(rom: bytearray, menus: dict, labels_times: list[str]) -> None
     code0, labels = bank0_code()
     assert BANK0 + len(code0) <= BANK0_END and set(rom[BANK0:BANK0_END]) == {0xff}
     put(rom, BANK0, code0)
-    for h, code in build_far(menus).items():
+    for h, code in build_far(menus, widths).items():
         put(rom, off(CODE_BANK, CODE_ADDR[h]), code)
     d = labels['decompress']
     put(rom, 0x26d2, bytes((0xc3, d & 0xff, d >> 8)), bytes((0xfa, 0x00, 0x40)))
@@ -1260,7 +1264,7 @@ def patch(rom: bytearray, widths: list[int]) -> None:
     patch_font_copies(rom)
     labels = json.loads((ROOT / 'src/text/labels.json').read_text())
     menus = json.loads((ROOT / 'src/text/menus.json').read_text())
-    patch_routines(rom, menus, labels['times'])
+    patch_routines(rom, widths, menus, labels['times'])
     patch_names(rom, labels)
     patch_rows(rom, labels)
     patch_name_entry(rom, menus)
