@@ -36,6 +36,9 @@ LINE_PX = 8 * LINE           # 144 px a line with the variable-width font
 SPACE, PAD = 0x9b, 0x48      # 4 px space; 1 px blank used to place text on an exact pixel
 NAME_PX = 40                 # a typed name: up to 5 glyphs of 8 px
 WIDTH = [8] * 256
+# banks of the expanded ROM that screens.py, redraw.py and qol.py fill
+GFX_BANKS = {screens.CODE_BANK, screens.TILE_BANK, *range(screens.NAME_BANK, screens.NAME_BANK + 7),
+             *range(screens.ACT_BANK, screens.ACT_BANK + 3), screens.MAP_BANK, redraw.GFX_BANK, screens.DATE_BANK}
 TEXT_SOURCES = ('engine', 'bank40-nested', 'bank40-flat')
 NAME_RE = re.compile(r'(\{VAR:E[789AB]\}){5}')
 CAT_RE = re.compile(r'(\{VAR:F[4-8]\}){5}')
@@ -596,8 +599,8 @@ def main() -> None:
             words[sl['index']] = ('rel', at[loc])
         return words, None, body
 
-    def layout(tk, dest):
-        """A moved table as bank images starting at offset 1 of bank `dest` (offset 0 holds the bank number). Strings
+    def layout(tk, at0=0x4001):
+        """A moved table as bank images, the first at address `at0` (offset 0 of a bank holds its number). Strings
         that do not fit the first bank go to the next one; their pointers are written as 0x8000-0xbfff, which the
         patched engine reads as "next bank" (see patch_far)."""
         words, body, at = moved_blob(tk)
@@ -605,8 +608,8 @@ def main() -> None:
         banks = [bytearray(), bytearray()]
         place = {}
         for pos, data in at:
-            k = 0 if not banks[1] and 2 * n + len(banks[0]) + len(data) <= 0x3fff else 1
-            base = 0x4001 + (2 * n if k == 0 else 0)
+            k = 0 if not banks[1] and at0 + 2 * n + len(banks[0]) + len(data) <= 0x8000 else 1
+            base = at0 + 2 * n if k == 0 else 0x4001
             place[pos] = (base + len(banks[k])) ^ (0xc000 if k else 0)
             banks[k] += data
         assert len(banks[1]) <= 0x3fff, f'{tk}: too big for two banks'
@@ -614,12 +617,20 @@ def main() -> None:
         return [table + banks[0]] + ([banks[1]] if banks[1] else [])
 
     def allocate(moved):
-        """A bank (or two) of the expanded ROM for each moved table."""
-        out, dest = {}, 128
-        for tk in sorted(moved):
-            images = layout(tk, dest)
-            out[tk] = (dest, images); dest += len(images)
-        assert dest <= 256, 'out of banks'
+        """table -> [(bank, address, image)] in the expanded ROM. Tables share a bank where they fit whole; the banks
+        that the menu and graphics patches write (GFX_BANKS) are never used."""
+        out, free = {}, {b: 0x4001 for b in range(128, 256) if b not in GFX_BANKS}
+        images = {tk: layout(tk) for tk in moved}
+        for tk in sorted(moved, key=lambda t: (-sum(map(len, images[t])), t)):
+            if len(images[tk]) == 2:
+                b = next(b for b, at in free.items() if at == 0x4001 and free.get(b + 1) == 0x4001)
+                out[tk] = [(b + k, 0x4001, im) for k, im in enumerate(images[tk])]
+            else:
+                b = next((b for b, at in free.items() if at + len(images[tk][0]) <= 0x8000), None)
+                assert b is not None, 'out of banks'
+                out[tk] = [(b, free[b], layout(tk, free[b])[0])]
+            for b, at, im in out[tk]:
+                free[b] = at + len(im)
         return out
 
     moved: set[str] = set()
@@ -636,14 +647,18 @@ def main() -> None:
 
     # moved tables go to the new banks of the expanded ROM
     expand(rom)
-    for tk, (dest, images) in allocate(moved).items():
-        for k, image in enumerate(images):
-            off = ds.file_off(dest + k, 0x4001); rom[off:off + len(image)] = image
+    placed_text = allocate(moved)
+    for tk, images in placed_text.items():
+        for b, at, image in images:
+            off = ds.file_off(b, at)
+            assert set(rom[off:off + len(image)]) == {0xff}, f'{tk}: bank {b} is not free'
+            rom[off:off + len(image)] = image
+        dest, at = images[0][:2]
         for bank_at, imm_at in setup_sites(tk):
-            rom[bank_at] = dest; rom[imm_at:imm_at + 2] = (0x4001).to_bytes(2, 'little')
+            rom[bank_at] = dest; rom[imm_at:imm_at + 2] = at.to_bytes(2, 'little')
         for sl in tables[tk]['slots']:
             if sl['pointer'] in new:
-                report.append((sl['pointer'], 'english', f'moved with table {tk} to bank {dest}'))
+                report.append((sl['pointer'], 'english', f'moved with table {tk} to {dest}:{at:04x}'))
     patch_far(rom)
     screens.patch(rom, WIDTH)
     redraw.patch(rom, screens.bank0_code()[1]['copy'])
@@ -658,6 +673,10 @@ def main() -> None:
     if STAT_SUFFIX in where:
         patch_stat_suffix(rom, orig, where[STAT_SUFFIX], new[STAT_SUFFIX])
     patch_message_pages(rom, orig, new, strings)
+    for tk, images in placed_text.items():
+        for b, at, image in images:
+            off = ds.file_off(b, at)
+            assert rom[off:off + len(image)] == image, f'{tk}: a later patch wrote over its text in bank {b}'
     report = list({(r[0], r[1]): r for r in report}.values())
     placed = len(new)
     print(f'    {len(moved)} tables moved to free banks')
