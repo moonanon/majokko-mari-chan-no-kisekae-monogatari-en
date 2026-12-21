@@ -199,24 +199,16 @@ first:
     db $49,$54,$5f,$6a,$75,$80
 '''
 
-# "Currently wearing" (bank 37): HL (on the stack) = the item's 32-byte record, DE = its row in the c314 buffer.
+# "Currently wearing" (bank 37): the game copies the item's 32-byte record (icon cells, blank marks) to its row in the c314
+# buffer, then this draws the name. HL (on the stack) and DE = the ends of the record and of the row. The copy must run in
+# bank 37: this routine cannot see the record.
 WEAR = '''
     ld hl,sp+4
     ld a,(hl+)
     ld h,(hl)
     ld l,a
-    push de
-    push hl
-    ld c,32
-rec:
-    ld a,(hl+)
-    ld (de),a
-    inc de
-    dec c
-    jr nz,rec
-    pop hl
     ld a,l
-    sub $6e
+    sub $8e
     ld l,a
     ld a,h
     sbc a,$4f
@@ -225,9 +217,8 @@ rec:
     add hl,hl
     add hl,hl           ; H = item index
     ld c,h
-    pop de              ; DE = row in the buffer
     ld a,e
-    sub $14
+    sub $34
     swap a
     rrca
     and 7
@@ -241,7 +232,7 @@ rec:
     ld a,(hl)           ; first tile code of the row
     push af
     push bc
-    ld hl,20
+    ld hl,$fff4         ; the row's text cells: 12 bytes before its end
     add hl,de
     ld b,11
 code:
@@ -1058,8 +1049,9 @@ def patch_routines(rom: bytearray, widths: list[int], menus: dict, labels_times:
     at, end = off(14, 0x5511), off(14, 0x5537)
     body = call('items') + bytes((0x18, end - at - 5))
     put(rom, at, body + bytes(end - at - len(body)), bytes((0xfa, 0x09, 0xc3, 0x0e, 0x0b)))
-    # wearing: replace the 32-byte record copy
-    put(rom, off(37, 0x4d89), call('wear') + bytes((0xc3, 0xc0, 0x4d)), bytes((0x0e, 0x00, 0x7e, 0x12, 0x23)))
+    # wearing: the 32-byte record copy (ld c,32; ld a,(hl+); ld (de),a; inc de; dec c; jr nz), then the name
+    put(rom, off(37, 0x4d89), bytes((0x0e, 0x20, 0x2a, 0x12, 0x13, 0x0d, 0x20, 0xfa)) + call('wear') + bytes((0xc3, 0xc0, 0x4d)),
+        bytes((0x0e, 0x00, 0x7e, 0x12, 0x23, 0x13, 0x0c, 0x79, 0xfe, 0x20, 0x38, 0xf6, 0xc3, 0xc0)))
     # picking an outfit for a scene: replace the copies of the row's marks (now blank) and kana name
     a = CODE_ADDR['pick']           # through the game's own far call: bank 0 has no room for another stub
     pick = bytes((0x2e, a & 0xff, 0x26, a >> 8, 0x3e, CODE_BANK, 0xcd, 0xb6, 0x09))
