@@ -19,7 +19,7 @@ for loc,s in dump['strings'].items():
         key=f'{loc}#{k}'
         if key not in en: continue
         t=ins.norm(en[key])
-        if ins.choice_box(jb,t) or ins.reply_box(jb,t): continue
+        if ins.credits_box(loc,jb,t) or ins.choice_box(jb,t) or ins.reply_box(jb,t): continue
         lead=len(re.match(r'(\{FD\})*', re.sub(r'\{F9:\w\w:\w\w\}|\{FA\}','',jb))[0])//4
         pages=ins.paginate(t,ins.LINE_PX,ins.LINES-lead)
         for i,p in enumerate(pages):

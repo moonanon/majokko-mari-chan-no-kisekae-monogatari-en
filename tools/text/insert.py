@@ -327,6 +327,29 @@ def box_prefix(jp_box: str) -> bytes:
     return ds.encode_text(''.join(codes), {})
 
 
+CREDITS = {f'32:{a}' for a in ('427c 4290 42b7 42de 4305 432c 4365 439e 43c5 43fe 4412 444b 4484 44aa 44e3'.split())}
+
+
+def credits_box(loc: str, jp_box: str, text: str) -> list[list[bytes]] | None:
+    """A card of the staff roll, its English lines written "heading / name / name": one page, each line centred on the row of
+    its Japanese line. The card is printed while it is still hidden, so a second page would wait there for a button and
+    the roll would stop on an empty screen."""
+    if loc not in CREDITS:
+        return None
+    rows = [r.strip() for r in jp_box.split('{FD}')]
+    lines = text.split(' / ')
+    if len(lines) != sum(map(bool, rows)) or len(rows) > LINES:
+        raise ValueError(f'credits card: {len(lines)} English lines for {rows}')
+    out = []
+    for row in rows:
+        line = wrap(lines.pop(0)) if row else [b'']
+        if len(line) != 1:
+            raise ValueError(f'credits line too long: {text!r}')
+        px = sum(WIDTH[c] for c in line[0])
+        out.append(pad_to(0, (LINE_PX - px) // 2) + line[0] if px else b'')
+    return [out]
+
+
 def build_string(jp_text: str, loc: str, en: dict[str, str], one_line: bool) -> tuple[bytes | None, str]:
     body = jp_text[:-4] if jp_text.endswith('{FF}') else jp_text
     boxes = body.split('{FE}')
@@ -347,7 +370,7 @@ def build_string(jp_text: str, loc: str, en: dict[str, str], one_line: bool) -> 
                 if '{FD}' in jb:  # a list of names: keep the Japanese line count, English split on " / "
                     lines = [b'\x9b'.join(t[2] for t in tokens(part)) for part in text.split(' / ')]
             else:
-                pages = choice_box(jb, text) or reply_box(jb, text) or label_box(jb, text)
+                pages = credits_box(loc, jb, text) or choice_box(jb, text) or reply_box(jb, text) or label_box(jb, text)
                 if pages is None:
                     # a Japanese line that opens with 2+ spaces leaves room for an icon: keep the indent
                     first = re.sub(r'\{F9:\w\w:\w\w\}|\{FA\}|^(\{FD\})+', '', jb)
