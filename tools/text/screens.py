@@ -1307,6 +1307,63 @@ def patch_font_copies(rom: bytearray) -> None:
         put(rom, at, packed)
 
 
+# --- the closing word of the ending ------------------------------------------------------------------------------
+
+# Bank 127, the last screen before the save prompt, shared by every ending. The original spells its word with four scene steps
+# (`c301`), 64 frames each, every step writing one letter code given as an immediate. One step types the English instead and
+# then skips the other three. A row of `letters` = frame, code, low byte of the BG map cell (0x99xx); the list ends on `last`.
+CLOSING_AT, CLOSING_END, CLOSING_FRAMES = 0x6b49, 0x6bc1, 256
+CLOSING_JP = ((0x6b57, 0x28, 0x46), (0x6b75, 0x2f, 0x48), (0x6b93, 0x42, 0x4a), (0x6bb1, 0x25, 0x4c))
+CLOSING = '''
+    ld hl,$c303         ; frames in this step
+    inc (hl)
+    ld a,(hl)
+    ld hl,letters
+find:
+    cp (hl)
+    jr z,draw
+    ret c               ; the next letter is not due yet
+    inc hl
+    inc hl
+    inc hl
+    jr find
+draw:
+    inc hl
+    ld b,(hl)
+    inc hl
+    ld e,(hl)
+    ld d,$99
+    call $1bb8          ; tile B to map cell DE
+    ld a,($c303)
+    cp last
+    ret nz
+    xor a
+    ld ($c303),a
+    ld a,($c301)
+    add a,4
+    ld ($c301),a
+    ret
+letters:
+'''
+
+
+def patch_closing(rom: bytearray, menus: dict) -> None:
+    for at, code, cell in CLOSING_JP:
+        put(rom, off(127, at), b'', bytes((0x06, code, 0x11, cell, 0x99, 0xcd, 0xb8, 0x1b)))
+    text = menus['closing']
+    assert len(text) <= 18, f'{text!r} does not fit the screen'
+    left = (20 - len(text)) // 2
+    letters = [(left + i, CHARS[c]) for i, c in enumerate(text) if c != ' ']
+    pace = CLOSING_FRAMES // len(letters)
+    if pace * len(letters) > 255:                                   # c303 is one byte
+        pace -= 1
+    rows = ''.join(f' db {pace * (k + 1)},{code},{0x40 + col}\n' for k, (col, code) in enumerate(letters))
+    code = assemble(CLOSING + rows, CLOSING_AT, {'last': pace * len(letters)})
+    room = CLOSING_END - CLOSING_AT
+    assert len(code) <= room, 'closing word routine too long'
+    put(rom, off(127, CLOSING_AT), code + bytes(room - len(code)))
+
+
 def patch(rom: bytearray, widths: list[int]) -> None:
     patch_font_copies(rom)
     labels = json.loads((ROOT / 'src/text/labels.json').read_text())
@@ -1317,3 +1374,4 @@ def patch(rom: bytearray, widths: list[int]) -> None:
     patch_name_entry(rom, menus)
     patch_categories(rom, widths, labels['categories'])
     patch_tilemaps(rom, widths, menus)
+    patch_closing(rom, menus)
