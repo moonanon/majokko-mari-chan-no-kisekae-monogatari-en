@@ -3,15 +3,15 @@
 This is an English translation for *(Majokko Mari-chan no Kisekae Monogatari, roughly "Little Witch Mari's Dress-Up Story")*.
 
 This repository holds the translation's source: the build tools, the patch code and the English script
-(`src/text/script-en.json`). It does not contain the game, and no patch file is released: you build the English ROM from
-**your own copy**.
+(`src/text/script-en.json`). It does not contain the game. BPS patches are available in
+[releases](https://github.com/moonanon/majokko-mari-chan-no-kisekae-monogatari-en/releases).
 
 The text is a **Persona-style localization** with honorifics: the setting remains Japan, names are kept in western order
 (Mari, Mimi, Tsujii-san, Ichijo-san), and -san, -kun, -chan, -sama, -senpai and -sensei stay. It is a localization, not a
 word-for-word translation: natural English, each character's own voice, keeping the meaning, jokes and tone of the
 Japanese. Puns and sayings are adapted, never just romanized.
 
-**Status: v1.1.** The whole script is translated and inserted, with a variable-width font in dialogue.
+**Status: v1.2.** The whole script is translated and inserted, with a variable-width font in dialogue.
 The menus, name entry, shop and activity rows, item names and status screens are in English, as are the title logo
 and the drawing tool.
 
@@ -111,6 +111,17 @@ last day, and the game ends with an epilogue on April 1st.
 > **Tsujii-san:** Hahaha, you're so full of energy, Mari-san. It's great to see!
 
 > **Mari:** Ichijo-san, I'm sorry for lying to you all this time...
+
+## Applying the patch
+
+You'll need your own dump of the game (Rev 1, a `.gbc` of 2,097,152 bytes, md5 `c9a5171978e3587475bd6ffb17300b75`) and a BPS patcher like [Flips](https://github.com/Alcaro/Flips). Grab the
+`.bps` file from the [latest release](https://github.com/moonanon/majokko-mari-chan-no-kisekae-monogatari-en/releases/latest), open it in Flips, pick your
+dump, and it'll save a patched copy that's ready to play. If Flips says the patch isn't intended for your file, you've got a
+different version of the game or a bad dump.
+
+There are three patches and you just need the one: `mari-chan-en` is the regular translation, `mari-chan-en-keep-outfit`
+lets Mari wake up in the same outfit, and `mari-chan-en-map-paths` draws paths to the buildings you can actually do
+something with (there's more on both further down). If you want both, you'll have to build it yourself.
 
 ## Requirements
 
